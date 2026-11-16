@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Cotizador GPAT RPM</title>
+<meta name="theme-color" content="#16191f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cotizador">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: herramienta de mostrador — pestañas de línea de crédito, monto y vehículo arriba, planes como filas tocables, resumen fijo para enviar al cliente */
+:root{
+  --bg:#f3f4f6; --surface:#ffffff; --fg:#16191f; --muted:#5d6573; --line:#dcdfe5;
+  --accent:#c98a12; --accent-ink:#1a1306; --accent-soft:#fbf1dc;
+  --ok:#1f7a4d; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111318; --surface:#1a1d24; --fg:#eceef2; --muted:#9aa2b1; --line:#2b303a;
+  --accent:#e6a62a; --accent-ink:#1a1306; --accent-soft:#2e2412;
+  --ok:#5ec48f; --bad:#ff8a80; --bad-soft:#3a1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111318; --surface:#1a1d24; --fg:#eceef2; --muted:#9aa2b1; --line:#2b303a;
+  --accent:#e6a62a; --accent-ink:#1a1306; --accent-soft:#2e2412;
+  --ok:#5ec48f; --bad:#ff8a80; --bad-soft:#3a1f1d; color-scheme:dark}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding-block:20px 150px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:.01em;margin:0;text-transform:uppercase}
+.vig{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;background:var(--fg);color:var(--bg);padding:3px 10px;border-radius:3px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px;gap:4px}
+.tabs button,.seg button{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.03em;text-transform:uppercase;border:0;border-radius:4px;padding:9px 8px;background:transparent;color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+label.lbl,span.lbl{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px}
+.models{display:flex;flex-wrap:wrap;gap:6px}
+.models button{font-family:var(--display);font-size:17px;font-weight:600;letter-spacing:.02em;padding:7px 13px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:4px;cursor:pointer}
+.models button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.amount{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 14px}
+.amount span{font-family:var(--display);font-size:28px;color:var(--muted)}
+.amount input{flex:1;min-width:0;border:0;background:transparent;color:var(--fg);font-family:var(--display);font-weight:700;font-size:34px;padding:6px 8px;outline:none;font-variant-numeric:tabular-nums}
+.amount.sm span{font-size:22px}
+.amount.sm input{font-size:26px;padding:4px 8px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.quick button{font-size:13px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.veh{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px}
+.veh>div{min-width:0}
+.veh .full{grid-column:1/-1}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:5px;padding:3px}
+.veh .amount{background:var(--bg);border-color:transparent}
+.veh .hint{font-size:13px;color:var(--muted);margin:0}
+.veh .hint b{color:var(--fg)}
+.veh .hint .err{color:var(--bad);font-weight:600}
+@media (max-width:420px){.veh{grid-template-columns:1fr}}
+.group h2{font-family:var(--display);font-size:19px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin:0 0 2px}
+.group .note{font-size:13px;color:var(--muted);margin:0 0 8px}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:3px;margin-left:6px;vertical-align:3px;border:1px solid var(--line);color:var(--muted)}
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
+.row{display:grid;grid-template-columns:62px 1fr auto;gap:4px 12px;align-items:center;padding:11px 14px;border:0;border-top:1px solid var(--line);background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;width:100%}
+.row:first-child{border-top:0}
+.row[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 4px 0 0 var(--accent)}
+.row.over{opacity:.55}
+.n{font-family:var(--display);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.n small{display:block;font-size:11px;font-family:var(--body);font-weight:500;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.mid{min-width:0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mid b{color:var(--fg);font-weight:600}
+.mid .err{color:var(--bad);font-weight:600}
+.mid .neto{color:var(--ok)}
+.cuota{text-align:right;font-family:var(--display);font-weight:700;font-size:23px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cuota small{display:block;font-family:var(--body);font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.04em}
+.sum{position:fixed;left:0;right:0;bottom:0;background:var(--fg);color:var(--bg);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+.sum-in{max-width:760px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sum .t{font-size:13px;opacity:.8}
+.sum .big{font-family:var(--display);font-weight:700;font-size:26px;font-variant-numeric:tabular-nums}
+.btn{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.03em;text-transform:uppercase;background:var(--accent);color:var(--accent-ink);border:0;border-radius:4px;padding:10px 16px;cursor:pointer}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}
+.acts input{flex:1 1 180px;min-width:0;font:inherit;font-size:15px;padding:9px 12px;border-radius:4px;border:1px solid transparent;background:var(--bg);color:var(--fg)}
+.btn.wa{text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--bg);border:1px solid currentColor}
+.chk{display:flex;align-items:center;gap:8px;width:100%;font-size:14px;cursor:pointer;user-select:none}
+.chk input{width:20px;height:20px;accent-color:var(--accent);margin:0;flex:none}
+.tip{margin:0;font-size:14px;color:var(--muted);background:var(--accent-soft);border-radius:6px;padding:10px 14px}
+.mis-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mis-g input{min-width:0;font:inherit;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+@media (max-width:420px){.mis-g{grid-template-columns:1fr}}
+.foot{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:0}
+textarea{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Cotizador GPAT</h1>
+    <span class="vig" id="vig"></span>
+  </header>
+
+  <div class="tabs" role="group" aria-label="Línea de crédito">
+    <button id="tab-gpat" aria-pressed="true">0 km por modelo</button>
+    <button id="tab-nyu" aria-pressed="false">Nuevos y usados</button>
+  </div>
+
+  <div>
+    <label class="lbl" for="monto">Monto a financiar</label>
+    <div class="amount"><span>$</span><input id="monto" inputmode="numeric" autocomplete="off" value="15.000.000"></div>
+    <div class="quick" id="quick"></div>
+  </div>
+
+  <div id="boxModelos">
+    <span class="lbl">Modelo</span>
+    <div class="models" id="models" role="group" aria-label="Modelo"></div>
+  </div>
+
+  <div id="boxVeh" class="veh" hidden>
+    <div class="full">
+      <span class="lbl">Vehículo</span>
+      <div class="seg" role="group" aria-label="Estado del vehículo">
+        <button id="v-0km" aria-pressed="false">0 km</button>
+        <button id="v-usado" aria-pressed="true">Usado</button>
+      </div>
+    </div>
+    <div id="boxAnio">
+      <label class="lbl" for="anio">Año del vehículo</label>
+      <div class="amount sm"><input id="anio" inputmode="numeric" maxlength="4" autocomplete="off" value="2021"></div>
+    </div>
+    <div>
+      <label class="lbl" for="valor">Valor del vehículo</label>
+      <div class="amount sm"><span>$</span><input id="valor" inputmode="numeric" autocomplete="off" value="25.000.000"></div>
+    </div>
+    <p class="hint full" id="vehHint"></p>
+  </div>
+
+  <p class="tip" id="tip">Tocá uno o varios plazos para armar la cotización y enviarla por WhatsApp.</p>
+
+  <div id="planes" style="display:flex;flex-direction:column;gap:18px"></div>
+
+  <div class="mis">
+    <span class="lbl">Mis datos en la firma</span>
+    <div class="mis-g">
+      <input id="miNombre" autocomplete="name" aria-label="Tu nombre completo" placeholder="Nombre completo">
+      <input id="miTel" inputmode="tel" autocomplete="tel" aria-label="Tu teléfono" placeholder="Tu celular, ej. 3492 123456">
+    </div>
+  </div>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<div class="sum" id="sum" hidden>
+  <div class="sum-in">
+    <div><div class="t" id="sumT"></div><div class="big" id="sumB"></div></div>
+    <label class="chk"><input type="checkbox" id="verQ" checked> Mostrar quebranto en el presupuesto (gastos y monto en mano)</label>
+    <div class="acts">
+      <input id="tel" inputmode="tel" autocomplete="off" placeholder="Cel. cliente: 3492 123456" aria-label="Celular del cliente, con código de área, sin 0 ni 15">
+      <a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      <button class="btn ghost" id="pdf">PDF</button>
+      <button class="btn ghost" id="print">Imprimir</button>
+      <button class="btn ghost" id="copy">Copiar</button>
+    </div>
+  </div>
+</div>
+<textarea id="fallback" aria-hidden="true" tabindex="-1"></textarea>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+/* ============ TABLAS DEL MES — actualizar acá ============ */
+const VIGENCIA = "Noviembre 2026";
+const ASESOR = "Maxi Bustamante";
+const FIRMA = "Asesor comercial · RPM Chevrolet Rafaela";
+const MI_TEL = "3492 607224";   // tu celular para la firma
+
+/* 0 km por modelo. Cada plazo: [cuotas, TNA %, cuota por $1.000.000 (sin seguro), gastos otorgamiento %, máximo $] */
+const MODELOS = {
+ "Tracker":[
+  {plan:"Plan Tracker",items:[[12,0,83333.30,16,27e6],[18,9.9,61657,15,18e6],[18,15.9,65451,15,26.5e6],[24,20.9,54804,15,20e6],[30,24.9,49234,15,22e6],[36,22.9,42447,15,32e6],[48,25.9,37932,17,34e6]]},
+  {plan:"Exclusivo Tracker LT, LTZ y Premier",cupos:true,items:[[18,0,55556,16,26e6],[24,0,41667,16,19e6]]},
+  {plan:"Exclusivo Tracker RS",cupos:true,items:[[18,0,55556,16,28e6],[24,0,41667,16,22e6]]},
+  {plan:"Diferido Tracker",items:[[12,0,83333.30,16,27e6]]}],
+ "Onix":[
+  {plan:"Promocional Onix",items:[[12,0,83333.30,16,25e6],[18,9.9,61657,15,18e6],[18,15.9,65451,15,26.5e6],[24,20.9,54804,15,20e6],[30,24.9,49234,15,22e6],[36,24.9,43825,15,24e6],[48,26.9,38660,17,25.5e6]]},
+  {plan:"Exclusivo Onix",cupos:true,items:[[18,0,55556,16,22e6],[24,0,41667,16,20e6]]},
+  {plan:"Diferido Onix",items:[[12,0,83333.30,16,25e6]]}],
+ "Spin":[
+  {plan:"Promocional Spin",items:[[12,0,83333,16,24e6],[18,9.9,61657,15,18e6],[18,15.9,65451,15,26.5e6],[24,20.9,54804,15,20e6],[30,24.9,49234,15,25e6]]},
+  {plan:"Exclusivo Spin",cupos:true,items:[[18,0,55556,16,18e6]]},
+  {plan:"Diferido Spin",items:[[12,0,83333.30,16,24e6]]}],
+ "Montana":[
+  {plan:"Promocional Montana",items:[[12,0,83333,16,30e6],[18,9.9,61657,16,18e6],[18,15.9,65451,16,26.5e6],[24,18.9,53497,16,27e6],[30,23.9,48557,16,32e6]]},
+  {plan:"Exclusivo Montana RS y Premier",cupos:true,items:[[18,0,55556,16,25e6]]},
+  {plan:"Exclusivo Montana LT y LTZ",cupos:true,items:[[18,0,55556,16,18e6]]},
+  {plan:"Diferido Montana",items:[[12,0,83333.30,16,30e6]]}],
+ "S10 WT · Z71 · Trail Boss":[
+  {plan:"Promocional S10 WT, Z71 y Trail Boss",note:"No incluye S10 cabina simple.",items:[[12,0,83333.30,15,30e6],[18,19.9,68019,15,40e6],[24,19.9,54149,15,27.5e6],[30,25.9,49915,15,30e6]]},
+  {plan:"Exclusivo S10 WT, Z71 y Trail Boss",cupos:true,note:"No incluye S10 cabina simple.",items:[[18,0,55556,17,25e6]]},
+  {plan:"Diferido S10 CD WT, Z71 y Trail Boss",note:"No incluye S10 cabina simple.",items:[[12,0,83333,15,30e6]]}],
+ "S10 LTZ · High Country":[
+  {plan:"Plan S10 CD LTZ y High Country",items:[[12,0,83333.30,15,35e6],[18,19.9,68019,15,40e6],[24,19.9,54149,15,27.5e6],[30,25.9,49915,16,50e6]]},
+  {plan:"Exclusivo S10 LTZ y HC",cupos:true,items:[[18,0,55556,17,30e6]]},
+  {plan:"Diferido S10 LTZ y HC",items:[[12,0,83333,15,35e6]]}],
+ "Trailblazer":[
+  {plan:"Plan Trailblazer",items:[[12,0,83333.30,15,43e6],[18,19.9,68019,15,40e6],[24,19.9,54149,15,27.5e6],[30,25.9,49915,16,50e6]]},
+  {plan:"Exclusivo Trailblazer",cupos:true,items:[[18,0,55556,17,30e6]]},
+  {plan:"Diferido Trailblazer",items:[[12,0,83333,15,43e6]]}],
+ "Silverado":[
+  {plan:"Promocional Silverado",items:[[12,0,83333,15,15e6]]},
+  {plan:"Diferido Silverado",items:[[12,0,83333,15,15e6]]}],
+ "Spark EUV":[
+  {plan:"Plan Spark EUV",items:[[12,0,83333,15,15e6],[18,14.9,64814,15,18e6],[18,19.9,68019,15,30e6],[24,25.9,58116,15,25e6],[30,29.9,52668,15,30e6]]},
+  {plan:"Diferido Spark",items:[[12,0,83333.30,15,15e6]]}],
+ "Captiva PHEV":[
+  {plan:"Plan Captiva PHEV",items:[[12,0,83333,15,30e6],[18,0,55556,16,20e6],[24,19.9,54149,15,30e6],[30,24.9,49230,15,36.5e6]]},
+  {plan:"Diferido Captiva",items:[[12,0,83333,15,30e6]]}],
+ "Sonic":[
+  {plan:"Exclusivo Sonic",items:[[12,0,83333.30,16,28e6],[18,0,55556,16,25e6],[24,0,41667,16,22e6]]}]
+};
+
+/* Nuevos y usados (cualquier marca). Cada plazo: [cuotas, TNA %, cuota por $1.000.000 (sin seguro), gastos otorgamiento %]
+   El máximo es un % del valor del vehículo según su antigüedad (función tope). */
+const TOPE_GENERAL = (km0, edad) => km0 ? 90 : edad<=3 ? 80 : edad<=5 ? 70 : edad<=8 ? 60 : edad<=10 ? 50 : edad<=13 ? 40 : 0;
+const TOPE_TXT = "0 km 90% · 0–3 años 80% · 4–5 años 70% · 6–8 años 60% · 9–10 años 50% · 11–13 años 40%";
+const NUEVOS_USADOS = [
+  {plan:'Plan "Tasa Baja"', topeTxt:TOPE_TXT, tope:TOPE_GENERAL,
+   items:[[12,29.9,102397,13],[18,35.9,78602,13],[24,38.9,67023,13],[30,40.9,60492,13],[36,41.9,56119,13]]},
+  {plan:"Plan Promocional 50%", topeTxt:TOPE_TXT, tope:TOPE_GENERAL,
+   items:[[12,50,115861,3],[18,50,88329,3],[24,50,74955,3],[36,50,62322,3],[48,50,56678,3],[60,50,53753,3]]},
+  {plan:"UVA tasa 21,9% 0 km", uva:true, solo:"0km", topeTxt:"hasta 70% del valor", tope:()=>70,
+   items:[[12,21.9,97182,3],[18,21.9,69315,3],[24,21.9,55461,3],[36,21.9,41764,3]]},
+  {plan:"UVA tasa 21,9% usados", uva:true, solo:"usado", topeTxt:"0–8 años 70% · 9–10 años 60% · 11–13 años 50% · en 36 cuotas hasta 60%",
+   tope:(km0,edad,n)=>{ const t = edad<=8 ? 70 : edad<=10 ? 60 : edad<=13 ? 50 : 0; return n===36 ? Math.min(t,60) : t; },
+   items:[[12,21.9,97182,3],[18,21.9,69315,3],[24,21.9,55461,3],[36,21.9,41764,3]]}
+];
+/* ======================================================= */
+
+const $ = id => document.getElementById(id);
+const num = el => Number(el.value.replace(/\D/g,"")) || 0;
+const ars = n => "$ " + Math.round(n).toLocaleString("es-AR");
+const pct = n => n.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2}) + "%";
+const ANIO_ACTUAL = new Date().getFullYear();
+let modo = "gpat", modelo = "Tracker", km0 = false, grupos = [];
+const sel = new Set();
+let miNombre = ASESOR, miTel = MI_TEL;
+try{ miNombre = localStorage.getItem("gpat_nombre") || ASESOR; miTel = localStorage.getItem("gpat_tel") || MI_TEL; }catch(e){}
+try{ const m = localStorage.getItem("gpat_modelo"); if (m && MODELOS[m]) modelo = m;
+     const md = localStorage.getItem("gpat_modo"); if (md==="nyu"||md==="gpat") modo = md; }catch(e){}
+
+const monto = () => num($("monto"));
+function cuotaDe(it, m){ return it.tna === 0 ? m / it.n : m * it.c1m / 1e6; }
+function edad(){ const a = num($("anio")); return a >= 1900 ? Math.max(0, ANIO_ACTUAL - a) : null; }
+
+$("vig").textContent = VIGENCIA;
+$("foot").innerHTML = `Asesor: <b>${ASESOR}</b>. Cuotas sin seguro. Planes "con cupos" sujetos a disponibilidad. Créditos UVA solo para personas físicas.`;
+
+[5e6,10e6,15e6,20e6,25e6].forEach(v=>{
+  const b=document.createElement("button"); b.textContent=(v/1e6)+" M";
+  b.onclick=()=>{ $("monto").value=v.toLocaleString("es-AR"); render(); };
+  $("quick").appendChild(b);
+});
+
+function drawModels(){
+  $("models").innerHTML="";
+  Object.keys(MODELOS).forEach(k=>{
+    const b=document.createElement("button"); b.id="m-"+k.replace(/\W/g,""); b.textContent=k;
+    b.setAttribute("aria-pressed", k===modelo);
+    b.onclick=()=>{ modelo=k; sel.clear(); try{localStorage.setItem("gpat_modelo",k)}catch(e){} drawModels(); render(); };
+    $("models").appendChild(b);
+  });
+}
+
+function setModo(md){
+  modo = md; sel.clear();
+  try{localStorage.setItem("gpat_modo",md)}catch(e){}
+  $("tab-gpat").setAttribute("aria-pressed", md==="gpat");
+  $("tab-nyu").setAttribute("aria-pressed", md==="nyu");
+  $("boxModelos").hidden = md!=="gpat";
+  $("boxVeh").hidden = md!=="nyu";
+  render();
+}
+function setKm0(v){
+  km0 = v; sel.clear();
+  $("v-0km").setAttribute("aria-pressed", v);
+  $("v-usado").setAttribute("aria-pressed", !v);
+  $("boxAnio").hidden = v;
+  render();
+}
+
+/* Lista de planes normalizada para la pestaña actual */
+function armarGrupos(){
+  if (modo==="gpat"){
+    return MODELOS[modelo].map(g=>({plan:g.plan, cupos:g.cupos, note:g.note,
+      items:g.items.map(([n,tna,c1m,gas,max])=>({n,tna,c1m,gas,max,maxTxt:`máximo de ${ars(max)}`}))}));
+  }
+  const e = km0 ? 0 : edad(), valor = num($("valor"));
+  return NUEVOS_USADOS.filter(g=>!g.solo || g.solo===(km0?"0km":"usado")).map(g=>({
+    plan:g.plan, uva:g.uva, note:"Tope: "+g.topeTxt,
+    items:g.items.map(([n,tna,c1m,gas])=>{
+      const tp = (e===null) ? null : g.tope(km0, e, n);
+      const max = (tp && valor) ? valor*tp/100 : null;
+      const maxTxt = tp===null ? "" : max ? `máximo de ${tp}% = ${ars(max)}` : `máximo de ${tp}% del valor`;
+      return {n,tna,c1m,gas,max,tp,maxTxt};
+    })
+  }));
+}
+
+function lineaMax(it, m){
+  if (modo==="nyu"){
+    if (it.tp===null) return "Cargá el año para ver el tope";
+    if (it.tp===0) return `<span class="err">No financia por antigüedad</span>`;
+  }
+  if (it.max!=null && m>it.max) return `<span class="err">Supera el ${it.maxTxt}</span>`;
+  return it.maxTxt.charAt(0).toUpperCase()+it.maxTxt.slice(1);
+}
+
+function render(){
+  const m = monto();
+  grupos = armarGrupos();
+  if (modo==="nyu"){
+    const e = edad(), v = num($("valor"));
+    $("vehHint").innerHTML = km0 ? `Vehículo 0 km.`
+      : e===null ? "Cargá el año del vehículo."
+      : e>13 ? `<span class="err">Tiene ${e} años: estos planes financian hasta 13 años de antigüedad.</span>`
+      : `Antigüedad: <b>${e} ${e===1?"año":"años"}</b>.`;
+    if (!v) $("vehHint").innerHTML += " Cargá el valor para ver el máximo en pesos.";
+  }
+  const box = $("planes"); box.innerHTML = "";
+  grupos.forEach((g,gi)=>{
+    const sec=document.createElement("section"); sec.className="group";
+    sec.innerHTML = `<h2>${g.plan}${g.cupos?'<span class="tag">Con cupos</span>':''}${g.uva?'<span class="tag">Ajusta por UVA</span>':''}</h2>${g.note?`<p class="note">${g.note}</p>`:''}`;
+    const rows=document.createElement("div"); rows.className="rows";
+    g.items.forEach((it,ii)=>{
+      const over = it.tp===0 || (it.max!=null && m>it.max), key=gi+"-"+ii, gastos=m*it.gas/100;
+      const r=document.createElement("button"); r.className="row"+(over?" over":"");
+      r.setAttribute("aria-pressed", sel.has(key));
+      r.innerHTML = `<div class="n">${it.n}<small>cuotas</small></div>
+        <div class="mid">TNA <b>${pct(it.tna)}</b> · Gastos <b>${it.gas}%</b> = <b>${ars(gastos)}</b><br>En mano <b class="neto">${ars(m-gastos)}</b><br>${lineaMax(it,m)}</div>
+        <div class="cuota">${ars(cuotaDe(it,m))}<small>${g.uva?"cuota inicial":"por mes"}</small></div>`;
+      r.onclick=()=>{ sel.has(key) ? sel.delete(key) : sel.add(key); render(); };
+      rows.appendChild(r);
+    });
+    sec.appendChild(rows); box.appendChild(sec);
+  });
+  updateSum();
+}
+
+function seleccion(){
+  const out=[];
+  grupos.forEach((g,gi)=>g.items.forEach((it,ii)=>{ if(sel.has(gi+"-"+ii)) out.push({g,it}); }));
+  return out;
+}
+function vehiculoTxt(){
+  if (modo==="gpat") return `Chevrolet ${modelo}`;
+  return km0 ? "Vehículo 0 km" : `Vehículo usado año ${num($("anio"))||"-"}`;
+}
+
+function firma(){
+  return `\n\nCualquier consulta, estoy a disposición.\n*${miNombre||ASESOR}*\n${FIRMA}`+(miTel?`\nTel: ${miTel}`:``);
+}
+
+/* Con el quebranto oculto, el cliente ve como "monto a financiar" lo que recibe en mano.
+   Si todas las opciones dan el mismo neto, va arriba; si no, va en cada opción. */
+const netoDe = (it,m) => m - m*it.gas/100;
+function netoUnico(s, m){
+  const v = s.map(x=>Math.round(netoDe(x.it,m)));
+  return v.every(x=>x===v[0]) ? v[0] : null;
+}
+const netoMin = (s, m) => Math.min(...s.map(x=>Math.round(netoDe(x.it,m))));
+
+function texto(){
+  const s=seleccion(); if(!s.length) return "";
+  const m=monto(), valor=num($("valor")), varias=s.length>1, nu=netoUnico(s,m);
+  let t = `*Cotización de crédito — ${vehiculoTxt()}*\n`+
+    (modo==="nyu" && valor ? `Valor del vehículo: ${ars(valor)}\n` : ``)+
+    (verQ ? `Monto a financiar: ${ars(m)}\n` : `Financiación sobre: *${ars(netoMin(s,m))}*\n`);
+  s.forEach(({g,it},i)=>{
+    const gastos=m*it.gas/100;
+    t += `\n${varias?`*Opción ${i+1}:* `:``}*${g.plan}*\n`+
+      (!verQ && Math.round(netoDe(it,m))!==netoMin(s,m) ? `Financiación sobre: *${ars(netoDe(it,m))}*\n` : ``)+
+      `${it.n} cuotas de ${ars(cuotaDe(it,m))} (sin seguro${g.uva?", cuota inicial":""})\n`+
+      (verQ ? `TNA: ${pct(it.tna)} · Gastos de otorgamiento (${it.gas}%): ${ars(gastos)}\n`+
+              `Monto neto en mano: *${ars(m-gastos)}*`
+            : `TNA: ${pct(it.tna)}`)+(g.cupos?` · cupos limitados`:``)+`\n`;
+  });
+  const uva = s.some(x=>x.g.uva);
+  t += (uva ? `\nCréditos UVA: el valor de la cuota se actualiza por UVA. Solo para personas físicas.` : ``)+
+    `\nCondiciones vigentes ${VIGENCIA}, sujetas a aprobación crediticia.`+firma();
+  return t;
+}
+
+function updateSum(){
+  const s=seleccion();
+  $("sum").hidden=!s.length; $("tip").hidden=!!s.length;
+  if(!s.length) return;
+  const m=monto();
+  if (s.length===1){
+    const {g,it}=s[0], gastos=m*it.gas/100;
+    $("sumT").textContent = `${vehiculoTxt()} · ${g.plan} · gastos ${ars(gastos)} · en mano ${ars(m-gastos)}`;
+    $("sumB").textContent = `${it.n} x ${ars(cuotaDe(it,m))}`;
+  } else {
+    $("sumT").textContent = `${vehiculoTxt()} · monto ${ars(m)} · tocá de nuevo un plazo para quitarlo`;
+    $("sumB").textContent = `${s.length} opciones para enviar`;
+  }
+  updateWa();
+}
+
+function telefono(){
+  let d = $("tel").value.replace(/\D/g,"");
+  if(!d) return "";
+  d = d.replace(/^0+/,"");
+  if(d.startsWith("54")) return d;
+  return "549" + d;
+}
+function updateWa(){
+  const t = encodeURIComponent(texto()), tel = telefono();
+  $("wa").href = tel ? `https://wa.me/${tel}?text=${t}` : `https://wa.me/?text=${t}`;
+}
+$("tel").addEventListener("input", updateWa);
+let verQ = true;
+try{ verQ = localStorage.getItem("gpat_verQ") !== "0"; }catch(e){}
+$("verQ").checked = verQ;
+$("verQ").addEventListener("change", e=>{ verQ = e.target.checked; try{localStorage.setItem("gpat_verQ", verQ?"1":"0")}catch(_){} updateWa(); });
+$("miNombre").value = miNombre; $("miTel").value = miTel;
+$("miNombre").addEventListener("input",e=>{ miNombre=e.target.value.trim(); try{localStorage.setItem("gpat_nombre",miNombre)}catch(_){} updateWa(); });
+$("miTel").addEventListener("input",e=>{ miTel=e.target.value.trim(); try{localStorage.setItem("gpat_tel",miTel)}catch(_){} updateWa(); });
+
+["monto","valor"].forEach(id=>$(id).addEventListener("input",e=>{
+  const v=num(e.target); e.target.value = v ? v.toLocaleString("es-AR") : ""; render();
+}));
+$("anio").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,4); render(); });
+$("tab-gpat").onclick=()=>setModo("gpat");
+$("tab-nyu").onclick=()=>setModo("nyu");
+$("v-0km").onclick=()=>setKm0(true);
+$("v-usado").onclick=()=>setKm0(false);
+
+$("copy").onclick=()=>{
+  const t=texto(), b=$("copy");
+  const ok=()=>{ b.textContent="Copiado"; setTimeout(()=>b.textContent="Copiar",1600); };
+  navigator.clipboard.writeText(t).then(ok).catch(()=>{ const f=$("fallback"); f.value=t; f.select(); try{document.execCommand("copy")}catch(e){} ok(); });
+};
+
+/* ---------- PDF imprimible ---------- */
+function armarPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:"mm", format:"a4"});
+  const W = 210, M = 16, s = seleccion(), m = monto(), valor = num($("valor"));
+  const hoy = new Date().toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const dark=[22,25,31], amber=[201,138,18], grey=[93,101,115], line=[220,223,229], green=[31,122,77];
+
+  // Encabezado
+  doc.setFillColor(...dark); doc.rect(0,0,W,30,"F");
+  doc.setFillColor(...amber); doc.rect(0,30,W,1.6,"F");
+  doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(18);
+  doc.text("RPM CHEVROLET", M, 14);
+  doc.setFont("helvetica","normal"); doc.setFontSize(10);
+  doc.text("Concesionario oficial · Rafaela, Santa Fe", M, 21);
+  doc.setFont("helvetica","bold"); doc.setFontSize(12);
+  doc.text("COTIZACIÓN DE CRÉDITO", W-M, 14, {align:"right"});
+  doc.setFont("helvetica","normal"); doc.setFontSize(10);
+  doc.text(`Fecha: ${hoy}`, W-M, 21, {align:"right"});
+
+  // Datos generales
+  let y = 44;
+  doc.setTextColor(...dark); doc.setFont("helvetica","bold"); doc.setFontSize(15);
+  doc.text(vehiculoTxt(), M, y);
+  y += 9;
+  const nu = netoUnico(s, m);
+  const datos = verQ ? [["Monto a financiar", ars(m)]] : [["Financiación sobre", ars(netoMin(s,m))]];
+  if (modo==="nyu" && valor) datos.unshift(["Valor del vehículo", ars(valor)]);
+  doc.setFontSize(10);
+  datos.forEach(([k,v])=>{
+    doc.setFont("helvetica","normal"); doc.setTextColor(...grey); doc.text(k, M, y);
+    doc.setFont("helvetica","bold"); doc.setTextColor(...dark); doc.text(v, M+45, y);
+    y += 6;
+  });
+  y += 4;
+
+  // Tabla de opciones
+  const cols = [M, M+62, M+84, M+108, M+142];
+  const porFila = !verQ && nu===null;
+  const head = ["Plan","Cuotas","TNA","Cuota mensual", verQ ? "Gastos / En mano" : porFila ? "Financiación sobre" : ""];
+  doc.setFillColor(243,244,246); doc.rect(M, y-5, W-2*M, 8, "F");
+  doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(...grey);
+  head.forEach((h,i)=>doc.text(h.toUpperCase(), cols[i]+1, y));
+  y += 7;
+  s.forEach(({g,it},i)=>{
+    const gastos = m*it.gas/100;
+    doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+    const planLines = doc.splitTextToSize((s.length>1?`Opción ${i+1}: `:"")+g.plan, 54);
+    const h = Math.max(planLines.length*4.6 + ((g.uva||g.cupos)?4.6:0), 9.5) + 5;
+    if (y + h > 250){ doc.addPage(); y = 20; }
+    doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.setTextColor(...dark);
+    doc.text(planLines, cols[0]+1, y);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9);
+    if (g.uva || g.cupos){
+      doc.setTextColor(...grey);
+      doc.text(g.uva?"Ajusta por UVA":"Cupos limitados", cols[0]+1, y+planLines.length*4.6);
+    }
+    doc.setTextColor(...dark); doc.setFontSize(10);
+    doc.text(String(it.n), cols[1]+1, y);
+    doc.text(pct(it.tna), cols[2]+1, y);
+    doc.setFont("helvetica","bold"); doc.setFontSize(12);
+    doc.text(ars(cuotaDe(it,m)), cols[3]+1, y);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...grey);
+    doc.text(g.uva?"cuota inicial, sin seguro":"sin seguro", cols[3]+1, y+4.5);
+    if (verQ){
+      doc.setFontSize(9); doc.setTextColor(...dark);
+      doc.text(`${it.gas}%: ${ars(gastos)}`, cols[4]+1, y);
+      doc.setFont("helvetica","bold"); doc.setTextColor(...green);
+      doc.text(ars(m-gastos), cols[4]+1, y+4.8);
+    } else if (porFila){
+      doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(...dark);
+      doc.text(ars(m-gastos), cols[4]+1, y);
+    }
+    y += h;
+    doc.setDrawColor(...line); doc.setLineWidth(0.3); doc.line(M, y-4, W-M, y-4);
+    y += 2;
+  });
+
+  // Condiciones
+  y += 4;
+  const notas = [];
+  if (s.some(x=>x.g.uva)) notas.push("Créditos UVA: el valor de la cuota se actualiza por UVA. Solo para personas físicas.");
+  if (s.some(x=>x.g.cupos)) notas.push("Planes con cupos limitados, sujetos a disponibilidad.");
+  if (verQ) notas.push("Monto en mano: monto a financiar menos gastos de otorgamiento.");
+  notas.push(`Condiciones vigentes ${VIGENCIA}, sujetas a aprobación crediticia. Cotización sin valor contractual.`);
+  doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(...grey);
+  notas.forEach(n=>{ const l=doc.splitTextToSize("• "+n, W-2*M); if(y+l.length*4>262){doc.addPage();y=20;} doc.text(l, M, y); y += l.length*4.2; });
+
+  // Firma
+  const fy = 270;
+  doc.setDrawColor(...amber); doc.setLineWidth(0.8); doc.line(M, fy-6, M+40, fy-6);
+  doc.setTextColor(...dark); doc.setFont("helvetica","bold"); doc.setFontSize(12);
+  doc.text(miNombre||ASESOR, M, fy);
+  doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.setTextColor(...grey);
+  doc.text(FIRMA, M, fy+5);
+  if (miTel) doc.text(`Tel / WhatsApp: ${miTel}`, M, fy+10);
+  return doc;
+}
+
+function nombrePDF(){
+  const f = new Date().toISOString().slice(0,10);
+  return `Cotizacion ${vehiculoTxt().replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g,"")} ${f}.pdf`;
+}
+function aviso(b, txt, base){ b.textContent = txt; setTimeout(()=>b.textContent=base, 2500); }
+$("pdf").onclick = ()=>{
+  const b=$("pdf");
+  if (!seleccion().length) return;
+  if (!window.jspdf) return aviso(b, "Sin conexión", "PDF");
+  try{ armarPDF().save(nombrePDF()); aviso(b, "Listo", "PDF"); }
+  catch(e){ aviso(b, "Error", "PDF"); }
+};
+$("print").onclick = ()=>{
+  const b=$("print");
+  if (!seleccion().length) return;
+  if (!window.jspdf) return aviso(b, "Sin conexión", "Imprimir");
+  try{
+    const doc = armarPDF(); doc.autoPrint();
+    const url = doc.output("bloburl");
+    const w = window.open(url, "_blank");
+    if (!w) doc.save(nombrePDF());
+  }catch(e){ aviso(b, "Error", "Imprimir"); }
+};
+drawModels(); setKm0(false); setModo(modo);
+if ("serviceWorker" in navigator) window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+
+</body>
+</html>
