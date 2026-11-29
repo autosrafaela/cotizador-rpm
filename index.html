@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Cotizador de créditos para agencias y concesionarias: cuotas, gastos de otorgamiento, PDF y WhatsApp.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Cotizador GPAT RPM</title>
+<title>Cotizador de Créditos</title>
 <meta name="theme-color" content="#16191f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -31,9 +32,10 @@
   --accent:#e6a62a; --accent-ink:#1a1306; --accent-soft:#2e2412;
   --ok:#5ec48f; --bad:#ff8a80; --bad-soft:#3a1f1d; color-scheme:dark}
 *{box-sizing:border-box}
-html{padding-top:env(safe-area-inset-top,0px)}
-body{margin:0}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+img{max-width:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
 .wrap{max-width:760px;margin:0 auto;padding-block:20px 150px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
 header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -90,6 +92,21 @@ button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid va
 .btn.ghost{background:transparent;color:var(--bg);border:1px solid currentColor}
 .chk{display:flex;align-items:center;gap:8px;width:100%;font-size:14px;cursor:pointer;user-select:none}
 .chk input{width:20px;height:20px;accent-color:var(--accent);margin:0;flex:none}
+.seg.base{background:var(--surface);border:1px solid var(--line);margin-bottom:10px}
+.base-hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.mis{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px}
+.mis .lbl{margin:0}
+.mis-help{margin:0;font-size:13px;color:var(--muted)}
+.logo-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo-prev{width:120px;height:60px;border-radius:6px;border:1px dashed var(--line);background:#fff;display:grid;place-items:center;overflow:hidden;flex:none}
+.logo-prev span{font-size:12px;color:#5d6573}
+.logo-prev img{max-width:100%;max-height:100%;object-fit:contain}
+.logo-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;min-width:0}
+.btn-s{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.03em;text-transform:uppercase;background:var(--fg);color:var(--bg);border:0;border-radius:4px;padding:8px 12px;cursor:pointer}
+.btn-s.ghost-s{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.hd-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.setup{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--accent);border-radius:6px;padding:12px 14px}
+.setup p{margin:0;flex:1 1 240px;min-width:0;font-size:14px}
 .tip{margin:0;font-size:14px;color:var(--muted);background:var(--accent-soft);border-radius:6px;padding:10px 14px}
 .mis-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mis-g input{min-width:0;font:inherit;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
@@ -102,9 +119,16 @@ textarea{position:absolute;left:-9999px}
 
 <div class="wrap">
   <header>
-    <h1>Cotizador GPAT</h1>
-    <span class="vig" id="vig"></span>
+    <h1>Cotizador de créditos</h1>
+    <div class="hd-r">
+      <button type="button" class="btn-s ghost-s" id="irMis">Mi concesionaria</button>
+      <span class="vig" id="vig"></span>
+    </div>
   </header>
+  <div class="setup" id="setup" hidden>
+    <p><b>Antes de cotizar, cargá tu concesionaria.</b> El nombre, tu teléfono y tu logo salen en cada PDF y en cada WhatsApp.</p>
+    <button type="button" class="btn-s" id="irMis2">Cargar mis datos</button>
+  </div>
 
   <div class="tabs" role="group" aria-label="Línea de crédito">
     <button id="tab-gpat" aria-pressed="true">0 km por modelo</button>
@@ -112,8 +136,13 @@ textarea{position:absolute;left:-9999px}
   </div>
 
   <div>
-    <label class="lbl" for="monto">Monto a financiar</label>
+    <div class="seg base" role="group" aria-label="Qué monto cargás">
+      <button id="b-bruto" aria-pressed="true">Monto a financiar</button>
+      <button id="b-neto" aria-pressed="false">Monto en mano</button>
+    </div>
+    <label class="lbl" for="monto" id="montoLbl">Monto a financiar</label>
     <div class="amount"><span>$</span><input id="monto" inputmode="numeric" autocomplete="off" value="15.000.000"></div>
+    <p class="base-hint" id="baseHint" hidden>El sistema calcula, para cada plan, cuánto hay que financiar para que al cliente le quede este monto después de los gastos.</p>
     <div class="quick" id="quick"></div>
   </div>
 
@@ -145,13 +174,25 @@ textarea{position:absolute;left:-9999px}
 
   <div id="planes" style="display:flex;flex-direction:column;gap:18px"></div>
 
-  <div class="mis">
-    <span class="lbl">Mis datos en la firma</span>
+  <section class="mis" id="mis" aria-labelledby="misT">
+    <span class="lbl" id="misT">Mi concesionaria y mis datos</span>
+    <p class="mis-help">Salen en el PDF y en el mensaje de WhatsApp. Se guardan en este dispositivo.</p>
     <div class="mis-g">
-      <input id="miNombre" autocomplete="name" aria-label="Tu nombre completo" placeholder="Nombre completo">
+      <input id="miConc" autocomplete="organization" aria-label="Nombre de la concesionaria" placeholder="Nombre de la concesionaria">
+      <input id="miSub" aria-label="Localidad o descripción" placeholder="Localidad, ej. Rafaela, Santa Fe">
+      <input id="miNombre" autocomplete="name" aria-label="Tu nombre completo" placeholder="Tu nombre completo">
       <input id="miTel" inputmode="tel" autocomplete="tel" aria-label="Tu teléfono" placeholder="Tu celular, ej. 3492 123456">
     </div>
-  </div>
+    <div class="logo-row">
+      <div class="logo-prev" id="logoPrev"><span>Sin logo</span></div>
+      <div class="logo-acts">
+        <label class="btn-s" for="logoFile">Cargar logo</label>
+        <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp" hidden>
+        <button type="button" class="btn-s ghost-s" id="logoDel" hidden>Quitar logo</button>
+        <span class="mis-help" id="logoMsg">PNG o JPG. Mejor con fondo blanco o transparente.</span>
+      </div>
+    </div>
+  </section>
 
   <p class="foot" id="foot"></p>
 </div>
@@ -172,12 +213,14 @@ textarea{position:absolute;left:-9999px}
 <textarea id="fallback" aria-hidden="true" tabindex="-1"></textarea>
 
 <script src="jspdf.umd.min.js"></script>
+<script src="qrcode.min.js"></script>
 <script>
 /* ============ TABLAS DEL MES — actualizar acá ============ */
 const VIGENCIA = "Noviembre 2026";
-const ASESOR = "Maxi Bustamante";
-const FIRMA = "Asesor comercial · RPM Chevrolet Rafaela";
-const MI_TEL = "3492 607224";   // tu celular para la firma
+const ASESOR = "";
+const CONC = "";                                // concesionaria por defecto
+const CONC_SUB = ""; // línea debajo del nombre en el PDF
+const MI_TEL = "";   // tu celular para la firma
 
 /* 0 km por modelo. Cada plazo: [cuotas, TNA %, cuota por $1.000.000 (sin seguro), gastos otorgamiento %, máximo $] */
 const MODELOS = {
@@ -248,17 +291,29 @@ const pct = n => n.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFracti
 const ANIO_ACTUAL = new Date().getFullYear();
 let modo = "gpat", modelo = "Tracker", km0 = false, grupos = [];
 const sel = new Set();
-let miNombre = ASESOR, miTel = MI_TEL;
-try{ miNombre = localStorage.getItem("gpat_nombre") || ASESOR; miTel = localStorage.getItem("gpat_tel") || MI_TEL; }catch(e){}
+let miNombre = ASESOR, miTel = MI_TEL, miConc = CONC, miSub = CONC_SUB, miLogo = null;
+try{
+  miNombre = localStorage.getItem("gpat_nombre") || ASESOR; miTel = localStorage.getItem("gpat_tel") || MI_TEL;
+  miConc = localStorage.getItem("gpat_conc") || CONC; miSub = localStorage.getItem("gpat_sub") ?? CONC_SUB;
+  const l = localStorage.getItem("gpat_logo"); if (l) miLogo = JSON.parse(l);
+}catch(e){}
+const firmaLinea = () => (miConc||CONC) ? `Asesor comercial · ${miConc||CONC}` : `Asesor comercial`;
 try{ const m = localStorage.getItem("gpat_modelo"); if (m && MODELOS[m]) modelo = m;
      const md = localStorage.getItem("gpat_modo"); if (md==="nyu"||md==="gpat") modo = md; }catch(e){}
 
 const monto = () => num($("monto"));
+let base = "bruto";
+try{ if (localStorage.getItem("gpat_base")==="neto") base = "neto"; }catch(e){}
+/* Monto a financiar de cada plazo: el cargado, o el que deja exactamente ese monto en mano */
+function mDe(it){
+  const v = monto();
+  return base==="bruto" ? v : Math.ceil(v / (1 - it.gas/100));
+}
 function cuotaDe(it, m){ return it.tna === 0 ? m / it.n : m * it.c1m / 1e6; }
 function edad(){ const a = num($("anio")); return a >= 1900 ? Math.max(0, ANIO_ACTUAL - a) : null; }
 
 $("vig").textContent = VIGENCIA;
-$("foot").innerHTML = `Asesor: <b>${ASESOR}</b>. Cuotas sin seguro. Planes "con cupos" sujetos a disponibilidad. Créditos UVA solo para personas físicas.`;
+$("foot").innerHTML = `Cuotas sin seguro. Planes "con cupos" sujetos a disponibilidad. Créditos UVA solo para personas físicas.`;
 
 [5e6,10e6,15e6,20e6,25e6].forEach(v=>{
   const b=document.createElement("button"); b.textContent=(v/1e6)+" M";
@@ -321,7 +376,6 @@ function lineaMax(it, m){
 }
 
 function render(){
-  const m = monto();
   grupos = armarGrupos();
   if (modo==="nyu"){
     const e = edad(), v = num($("valor"));
@@ -337,11 +391,11 @@ function render(){
     sec.innerHTML = `<h2>${g.plan}${g.cupos?'<span class="tag">Con cupos</span>':''}${g.uva?'<span class="tag">Ajusta por UVA</span>':''}</h2>${g.note?`<p class="note">${g.note}</p>`:''}`;
     const rows=document.createElement("div"); rows.className="rows";
     g.items.forEach((it,ii)=>{
-      const over = it.tp===0 || (it.max!=null && m>it.max), key=gi+"-"+ii, gastos=m*it.gas/100;
+      const m = mDe(it), over = it.tp===0 || (it.max!=null && m>it.max), key=gi+"-"+ii, gastos=m*it.gas/100;
       const r=document.createElement("button"); r.className="row"+(over?" over":"");
       r.setAttribute("aria-pressed", sel.has(key));
       r.innerHTML = `<div class="n">${it.n}<small>cuotas</small></div>
-        <div class="mid">TNA <b>${pct(it.tna)}</b> · Gastos <b>${it.gas}%</b> = <b>${ars(gastos)}</b><br>En mano <b class="neto">${ars(m-gastos)}</b><br>${lineaMax(it,m)}</div>
+        <div class="mid">TNA <b>${pct(it.tna)}</b> · Gastos <b>${it.gas}%</b> = <b>${ars(gastos)}</b><br>${base==="neto" ? `A financiar <b class="neto">${ars(m)}</b>` : `En mano <b class="neto">${ars(m-gastos)}</b>`}<br>${lineaMax(it,m)}</div>
         <div class="cuota">${ars(cuotaDe(it,m))}<small>${g.uva?"cuota inicial":"por mes"}</small></div>`;
       r.onclick=()=>{ sel.has(key) ? sel.delete(key) : sel.add(key); render(); };
       rows.appendChild(r);
@@ -354,7 +408,8 @@ function render(){
 function seleccion(){
   const out=[];
   grupos.forEach((g,gi)=>g.items.forEach((it,ii)=>{ if(sel.has(gi+"-"+ii)) out.push({g,it}); }));
-  return out;
+  /* Las ofertas exclusivas con cupos van primero en toda cotización */
+  return out.sort((a,b)=>(b.g.cupos?1:0)-(a.g.cupos?1:0));
 }
 function vehiculoTxt(){
   if (modo==="gpat") return `Chevrolet ${modelo}`;
@@ -362,32 +417,34 @@ function vehiculoTxt(){
 }
 
 function firma(){
-  return `\n\nCualquier consulta, estoy a disposición.\n*${miNombre||ASESOR}*\n${FIRMA}`+(miTel?`\nTel: ${miTel}`:``);
+  const nom = miNombre||ASESOR;
+  return `\n\nCualquier consulta, estoy a disposición.`+(nom?`\n*${nom}*`:``)+`\n${firmaLinea()}`+(miTel?`\nTel: ${miTel}`:``);
 }
 
 /* Con el quebranto oculto, el cliente ve como "monto a financiar" lo que recibe en mano.
    Si todas las opciones dan el mismo neto, va arriba; si no, va en cada opción. */
-const netoDe = (it,m) => m - m*it.gas/100;
-function netoUnico(s, m){
-  const v = s.map(x=>Math.round(netoDe(x.it,m)));
+const netoDe = it => { if (base==="neto") return monto(); const m = mDe(it); return m - m*it.gas/100; };
+function netoUnico(s){
+  const v = s.map(x=>Math.round(netoDe(x.it)));
   return v.every(x=>x===v[0]) ? v[0] : null;
 }
-const netoMin = (s, m) => Math.min(...s.map(x=>Math.round(netoDe(x.it,m))));
+const netoMin = s => Math.min(...s.map(x=>Math.round(netoDe(x.it))));
 
 function texto(){
   const s=seleccion(); if(!s.length) return "";
-  const m=monto(), valor=num($("valor")), varias=s.length>1, nu=netoUnico(s,m);
+  const valor=num($("valor")), varias=s.length>1;
   let t = `*Cotización de crédito — ${vehiculoTxt()}*\n`+
     (modo==="nyu" && valor ? `Valor del vehículo: ${ars(valor)}\n` : ``)+
-    (verQ ? `Monto a financiar: ${ars(m)}\n` : `Financiación sobre: *${ars(netoMin(s,m))}*\n`);
+    (!verQ ? `Financiación sobre: *${ars(netoMin(s))}*\n` : base==="bruto" ? `Monto a financiar: ${ars(monto())}\n` : ``);
   s.forEach(({g,it},i)=>{
-    const gastos=m*it.gas/100;
-    t += `\n${varias?`*Opción ${i+1}:* `:``}*${g.plan}*\n`+
-      (!verQ && Math.round(netoDe(it,m))!==netoMin(s,m) ? `Financiación sobre: *${ars(netoDe(it,m))}*\n` : ``)+
+    const m=mDe(it), gastos=m*it.gas/100;
+    t += `\n${g.cupos?`🔥 *OFERTA EXCLUSIVA · CUPOS LIMITADOS*\n`:``}${varias?`*Opción ${i+1}:* `:``}*${g.plan}*\n`+
+      (!verQ && Math.round(netoDe(it))!==netoMin(s) ? `Financiación sobre: *${ars(netoDe(it))}*\n` : ``)+
+      (verQ && base==="neto" ? `Monto a financiar: ${ars(m)}\n` : ``)+
       `${it.n} cuotas de ${ars(cuotaDe(it,m))} (sin seguro${g.uva?", cuota inicial":""})\n`+
       (verQ ? `TNA: ${pct(it.tna)} · Gastos de otorgamiento (${it.gas}%): ${ars(gastos)}\n`+
               `Monto neto en mano: *${ars(m-gastos)}*`
-            : `TNA: ${pct(it.tna)}`)+(g.cupos?` · cupos limitados`:``)+`\n`;
+            : `TNA: ${pct(it.tna)}`)+`\n`;
   });
   const uva = s.some(x=>x.g.uva);
   t += (uva ? `\nCréditos UVA: el valor de la cuota se actualiza por UVA. Solo para personas físicas.` : ``)+
@@ -399,13 +456,12 @@ function updateSum(){
   const s=seleccion();
   $("sum").hidden=!s.length; $("tip").hidden=!!s.length;
   if(!s.length) return;
-  const m=monto();
   if (s.length===1){
-    const {g,it}=s[0], gastos=m*it.gas/100;
-    $("sumT").textContent = `${vehiculoTxt()} · ${g.plan} · gastos ${ars(gastos)} · en mano ${ars(m-gastos)}`;
+    const {g,it}=s[0], m=mDe(it), gastos=m*it.gas/100;
+    $("sumT").textContent = `${vehiculoTxt()} · ${g.plan} · financia ${ars(m)} · gastos ${ars(gastos)} · en mano ${ars(m-gastos)}`;
     $("sumB").textContent = `${it.n} x ${ars(cuotaDe(it,m))}`;
   } else {
-    $("sumT").textContent = `${vehiculoTxt()} · monto ${ars(m)} · tocá de nuevo un plazo para quitarlo`;
+    $("sumT").textContent = `${vehiculoTxt()} · ${base==="neto"?"en mano":"monto"} ${ars(monto())} · tocá de nuevo un plazo para quitarlo`;
     $("sumB").textContent = `${s.length} opciones para enviar`;
   }
   updateWa();
@@ -427,7 +483,48 @@ let verQ = true;
 try{ verQ = localStorage.getItem("gpat_verQ") !== "0"; }catch(e){}
 $("verQ").checked = verQ;
 $("verQ").addEventListener("change", e=>{ verQ = e.target.checked; try{localStorage.setItem("gpat_verQ", verQ?"1":"0")}catch(_){} updateWa(); });
-$("miNombre").value = miNombre; $("miTel").value = miTel;
+$("miNombre").value = miNombre; $("miTel").value = miTel; $("miConc").value = miConc; $("miSub").value = miSub;
+[["miConc","gpat_conc",v=>miConc=v],["miSub","gpat_sub",v=>miSub=v]].forEach(([id,k,set])=>
+  $(id).addEventListener("input",e=>{ const v=e.target.value.trim(); set(v); try{localStorage.setItem(k,v)}catch(_){} updateWa(); }));
+
+/* Logo: se achica a 600x300 como máximo y se guarda como PNG en este dispositivo */
+function pintarLogo(){
+  const p = $("logoPrev");
+  p.innerHTML = miLogo ? "" : "<span>Sin logo</span>";
+  if (miLogo){ const i = new Image(); i.alt = "Logo de la concesionaria"; i.src = miLogo.src; p.appendChild(i); }
+  $("logoDel").hidden = !miLogo;
+}
+$("logoFile").addEventListener("change", e=>{
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  if (!/^image\/(png|jpe?g|webp)$/.test(f.type)){ $("logoMsg").textContent = "Ese archivo no es una imagen PNG o JPG."; return; }
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const k = Math.min(1, 600/img.width, 300/img.height);
+      const c = document.createElement("canvas"); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      miLogo = { src: c.toDataURL("image/png"), w: c.width, h: c.height };
+      let ok = true; try{ localStorage.setItem("gpat_logo", JSON.stringify(miLogo)); }catch(_){ ok = false; }
+      $("logoMsg").textContent = ok ? "Logo cargado. Ya sale en el PDF." : "Logo cargado solo por ahora: este navegador no deja guardarlo.";
+      pintarLogo();
+    };
+    img.onerror = ()=>{ $("logoMsg").textContent = "No pude leer esa imagen. Probá con otro archivo."; };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+});
+$("logoDel").addEventListener("click", ()=>{
+  miLogo = null; try{ localStorage.removeItem("gpat_logo"); }catch(_){}
+  $("logoMsg").textContent = "Logo quitado."; pintarLogo();
+});
+pintarLogo();
+const irMis = ()=>{ $("mis").scrollIntoView({behavior:"smooth", block:"start"}); setTimeout(()=>$("miConc").focus({preventScroll:true}), 400); };
+$("irMis").onclick = irMis; $("irMis2").onclick = irMis;
+const chequearSetup = ()=>{ $("setup").hidden = ["miConc","miNombre","miTel"].every(id=>$(id).value.trim()); };
+["miConc","miNombre","miTel"].forEach(id=>$(id).addEventListener("input", chequearSetup));
+chequearSetup();
 $("miNombre").addEventListener("input",e=>{ miNombre=e.target.value.trim(); try{localStorage.setItem("gpat_nombre",miNombre)}catch(_){} updateWa(); });
 $("miTel").addEventListener("input",e=>{ miTel=e.target.value.trim(); try{localStorage.setItem("gpat_tel",miTel)}catch(_){} updateWa(); });
 
@@ -435,6 +532,16 @@ $("miTel").addEventListener("input",e=>{ miTel=e.target.value.trim(); try{localS
   const v=num(e.target); e.target.value = v ? v.toLocaleString("es-AR") : ""; render();
 }));
 $("anio").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,4); render(); });
+function setBase(b){
+  base = b; try{localStorage.setItem("gpat_base",b)}catch(e){}
+  $("b-bruto").setAttribute("aria-pressed", b==="bruto");
+  $("b-neto").setAttribute("aria-pressed", b==="neto");
+  $("montoLbl").textContent = b==="bruto" ? "Monto a financiar" : "Monto que necesita en mano";
+  $("baseHint").hidden = b!=="neto";
+  render();
+}
+$("b-bruto").onclick=()=>setBase("bruto");
+$("b-neto").onclick=()=>setBase("neto");
 $("tab-gpat").onclick=()=>setModo("gpat");
 $("tab-nyu").onclick=()=>setModo("nyu");
 $("v-0km").onclick=()=>setKm0(true);
@@ -450,98 +557,194 @@ $("copy").onclick=()=>{
 function armarPDF(){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({unit:"mm", format:"a4"});
-  const W = 210, M = 16, s = seleccion(), m = monto(), valor = num($("valor"));
+  const W = 210, H = 297, M = 16, s = seleccion(), valor = num($("valor"));
   const hoy = new Date().toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"});
-  const dark=[22,25,31], amber=[201,138,18], grey=[93,101,115], line=[220,223,229], green=[31,122,77];
+  const dark=[22,25,31], ink=[40,44,52], amber=[201,138,18], amberSoft=[251,241,220], grey=[93,101,115],
+        line=[220,223,229], green=[31,122,77], white=[255,255,255], paper=[246,247,249];
+  const F = (st,sz,c)=>{ doc.setFont("helvetica",st); doc.setFontSize(sz); doc.setTextColor(...c); };
+  const nombreVeh = modo==="gpat" ? modelo : (km0 ? "0 km" : "usado");
+  const n = s.length;
 
-  // Encabezado
-  doc.setFillColor(...dark); doc.rect(0,0,W,30,"F");
-  doc.setFillColor(...amber); doc.rect(0,30,W,1.6,"F");
-  doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(18);
-  doc.text("RPM CHEVROLET", M, 14);
-  doc.setFont("helvetica","normal"); doc.setFontSize(10);
-  doc.text("Concesionario oficial · Rafaela, Santa Fe", M, 21);
-  doc.setFont("helvetica","bold"); doc.setFontSize(12);
-  doc.text("COTIZACIÓN DE CRÉDITO", W-M, 14, {align:"right"});
-  doc.setFont("helvetica","normal"); doc.setFontSize(10);
-  doc.text(`Fecha: ${hoy}`, W-M, 21, {align:"right"});
+  /* ---------- Encabezado ---------- */
+  const header = ()=>{
+    doc.setFillColor(...dark); doc.rect(0,0,W,30,"F");
+    doc.setFillColor(...amber); doc.rect(0,30,W,1.6,"F");
+    let tx = M;
+    if (miLogo){
+      // Logo sobre una placa blanca para que se vea sobre el fondo oscuro
+      const bh = 22, ih = 18, iw = Math.min(44, ih * miLogo.w / miLogo.h), bw = iw + 4;
+      doc.setFillColor(...white); doc.roundedRect(M, 4, bw, bh, 2, 2, "F");
+      try{ doc.addImage(miLogo.src, "PNG", M+2, 4+(bh-ih)/2, iw, ih); }catch(_){}
+      tx = M + bw + 6;
+    }
+    // Nombre y subtítulo se achican hasta entrar al lado del logo sin pisar "Cotización de crédito"
+    const avail = W - M - 64 - tx;
+    const encajar = (txt, st, max, min, col, yy)=>{
+      let sz = max; doc.setFont("helvetica", st);
+      while (sz > min && doc.getFontSize && (doc.setFontSize(sz), doc.getTextWidth(txt) > avail)) sz -= 0.5;
+      F(st, sz, col);
+      let t = txt; while (t.length > 3 && doc.getTextWidth(t) > avail) t = t.slice(0,-2).trimEnd() + "…";
+      doc.text(t === txt ? t : t.replace(/…+$/,"…"), tx, yy);
+    };
+    encajar((miConc||CONC).toUpperCase(), "bold", 18, 11, white, 14);
+    if (miSub) encajar(miSub, "normal", 9.5, 7, [200,204,212], 21);
+    F("bold",11,white); doc.text("COTIZACIÓN DE CRÉDITO", W-M, 14, {align:"right"});
+    F("normal",9.5,[200,204,212]); doc.text(`${hoy} · Vigente ${VIGENCIA}`, W-M, 21, {align:"right"});
+  };
+  header();
 
-  // Datos generales
+  /* ---------- Portada: vehículo y monto ---------- */
   let y = 44;
-  doc.setTextColor(...dark); doc.setFont("helvetica","bold"); doc.setFontSize(15);
-  doc.text(vehiculoTxt(), M, y);
-  y += 9;
-  const nu = netoUnico(s, m);
-  const datos = verQ ? [["Monto a financiar", ars(m)]] : [["Financiación sobre", ars(netoMin(s,m))]];
-  if (modo==="nyu" && valor) datos.unshift(["Valor del vehículo", ars(valor)]);
-  doc.setFontSize(10);
-  datos.forEach(([k,v])=>{
-    doc.setFont("helvetica","normal"); doc.setTextColor(...grey); doc.text(k, M, y);
-    doc.setFont("helvetica","bold"); doc.setTextColor(...dark); doc.text(v, M+45, y);
-    y += 6;
-  });
-  y += 4;
-
-  // Tabla de opciones
-  const cols = [M, M+62, M+84, M+108, M+142];
-  const porFila = !verQ && nu===null;
-  const head = ["Plan","Cuotas","TNA","Cuota mensual", verQ ? "Gastos / En mano" : porFila ? "Financiación sobre" : ""];
-  doc.setFillColor(243,244,246); doc.rect(M, y-5, W-2*M, 8, "F");
-  doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(...grey);
-  head.forEach((h,i)=>doc.text(h.toUpperCase(), cols[i]+1, y));
+  F("bold",8.5,amber); doc.text("PROPUESTA DE FINANCIACIÓN PARA", M, y);
+  y += 9; F("bold",22,dark); doc.text(vehiculoTxt(), M, y);
   y += 7;
+  const montoTxt = !verQ ? ["Financiación sobre", ars(netoMin(s))]
+                 : base==="bruto" ? ["Monto a financiar", ars(monto())] : ["Monto en mano", ars(monto())];
+  F("normal",10,grey); doc.text(montoTxt[0], M, y);
+  F("bold",10,dark); doc.text(montoTxt[1], M + doc.getTextWidth(montoTxt[0]) + 3, y);
+  if (modo==="nyu" && valor){ F("normal",10,grey); doc.text(`Valor del vehículo: ${ars(valor)}`, W-M, y, {align:"right"}); }
+
+  /* ---------- Destacado: cuota más baja ---------- */
+  const cuotas = s.map(({g,it})=>cuotaDe(it, mDe(it)));
+  const minC = Math.min(...cuotas), maxN = Math.max(...s.map(x=>x.it.n)), minT = Math.min(...s.map(x=>x.it.tna));
+  y += 7;
+  doc.setFillColor(...amberSoft); doc.roundedRect(M, y, W-2*M, 30, 3, 3, "F");
+  doc.setFillColor(...amber); doc.rect(M, y, 2.2, 30, "F");
+  F("bold",8.5,[140,96,10]); doc.text(n>1 ? "CUOTAS DESDE" : "TU CUOTA", M+8, y+9);
+  F("bold",26,dark); doc.text(ars(minC), M+8, y+21);
+  const wC = doc.getTextWidth(ars(minC));
+  F("normal",11,grey); doc.text("por mes", M+10+wC, y+21);
+  F("normal",8,grey); doc.text("Cuota sin seguro" + (s.some(x=>x.g.uva)?" · inicial en créditos UVA":""), M+8, y+26.5);
+  // chips
+  const chips = [];
+  chips.push(n>1 ? `Hasta ${maxN} cuotas` : `${maxN} cuotas`);
+  chips.push(minT===0 ? "Tasa 0%" : `TNA ${n>1?"desde ":""}${pct(minT)}`);
+  if (n>1) chips.push(`${n} opciones`);
+  let cx = W-M-6, cy = y+9;
+  F("bold",9,dark);
+  chips.forEach(c=>{
+    const w = doc.getTextWidth(c)+8;
+    doc.setFillColor(...white); doc.roundedRect(cx-w, cy-5, w, 7.5, 3.7, 3.7, "F");
+    doc.text(c, cx-w+4, cy);
+    cy += 9.5;
+  });
+  y += 40;
+
+  /* ---------- Opciones ---------- */
+  F("bold",8.5,grey); doc.text(n>1 ? "ELEGÍ LA OPCIÓN QUE MEJOR TE QUEDA" : "DETALLE DE LA PROPUESTA", M, y);
+  y += 4;
+  const nu = netoUnico(s), porFila = !verQ && nu===null;
+  const idxMin = cuotas.indexOf(minC);
   s.forEach(({g,it},i)=>{
-    const gastos = m*it.gas/100;
-    doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
-    const planLines = doc.splitTextToSize((s.length>1?`Opción ${i+1}: `:"")+g.plan, 54);
-    const h = Math.max(planLines.length*4.6 + ((g.uva||g.cupos)?4.6:0), 9.5) + 5;
-    if (y + h > 250){ doc.addPage(); y = 20; }
-    doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.setTextColor(...dark);
-    doc.text(planLines, cols[0]+1, y);
-    doc.setFont("helvetica","normal"); doc.setFontSize(9);
-    if (g.uva || g.cupos){
-      doc.setTextColor(...grey);
-      doc.text(g.uva?"Ajusta por UVA":"Cupos limitados", cols[0]+1, y+planLines.length*4.6);
-    }
-    doc.setTextColor(...dark); doc.setFontSize(10);
-    doc.text(String(it.n), cols[1]+1, y);
-    doc.text(pct(it.tna), cols[2]+1, y);
-    doc.setFont("helvetica","bold"); doc.setFontSize(12);
-    doc.text(ars(cuotaDe(it,m)), cols[3]+1, y);
-    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...grey);
-    doc.text(g.uva?"cuota inicial, sin seguro":"sin seguro", cols[3]+1, y+4.5);
+    const m = mDe(it), gastos = m*it.gas/100;
+    const det = [];
+    det.push(`TNA ${pct(it.tna)}`);
     if (verQ){
-      doc.setFontSize(9); doc.setTextColor(...dark);
-      doc.text(`${it.gas}%: ${ars(gastos)}`, cols[4]+1, y);
-      doc.setFont("helvetica","bold"); doc.setTextColor(...green);
-      doc.text(ars(m-gastos), cols[4]+1, y+4.8);
-    } else if (porFila){
-      doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(...dark);
-      doc.text(ars(m-gastos), cols[4]+1, y);
+      det.push(`Gastos ${it.gas}%: ${ars(gastos)}`);
     }
-    y += h;
-    doc.setDrawColor(...line); doc.setLineWidth(0.3); doc.line(M, y-4, W-M, y-4);
-    y += 2;
+    F("bold",10.5,dark);
+    const planL = doc.splitTextToSize(g.plan, 92);
+    const cup = !!g.cupos, rib = cup ? 7 : 0;
+    const h = 26 + (planL.length-1)*4.6 + rib;
+    if (y + h > 262){ doc.addPage(); header(); y = 44; }
+    const best = n>1 && i===idxMin;
+    if (cup){
+      // Oferta exclusiva: fondo dorado claro, borde dorado grueso y franja superior con el aviso.
+      doc.setDrawColor(...amber); doc.setLineWidth(1.1);
+      doc.setFillColor(...amberSoft); doc.roundedRect(M, y, W-2*M, h, 2.5, 2.5, "FD");
+      doc.setFillColor(...amber); doc.roundedRect(M, y, W-2*M, rib+2, 2.5, 2.5, "F"); doc.rect(M, y+rib-1, W-2*M, 3, "F");
+      doc.setFillColor(...amberSoft); doc.rect(M+0.55, y+rib, W-2*M-1.1, 2, "F");
+      F("bold",8,dark); doc.text("OFERTA EXCLUSIVA  ·  CUPOS LIMITADOS", M+5, y+4.9);
+      F("bold",7,dark); doc.text("Consultá disponibilidad hoy", W-M-5, y+4.9, {align:"right"});
+      y += rib;
+    } else {
+      doc.setDrawColor(...(best?amber:line)); doc.setLineWidth(best?0.7:0.3);
+      doc.setFillColor(...white); doc.roundedRect(M, y, W-2*M, h, 2.5, 2.5, "FD");
+    }
+    const hc = h - rib;
+    // bloque cuotas
+    doc.setFillColor(...(cup?dark:best?amber:paper)); doc.roundedRect(M+3, y+3, 24, hc-6, 2, 2, "F");
+    F("bold",20,(cup||best)?white:dark); doc.text(String(it.n), M+15, y+hc/2+1.5, {align:"center"});
+    F("bold",6.5,(cup||best)?white:grey); doc.text("CUOTAS", M+15, y+hc/2+6, {align:"center"});
+    // texto
+    const tx = M+32;
+    F("bold",10.5,dark); doc.text(planL, tx, y+8);
+    let ty = y+8+planL.length*4.6;
+    F("normal",8.5,grey); doc.text(det.join("  ·  "), tx, ty); ty += 4.6;
+    if (verQ){
+      F("bold",8.5,green);
+      doc.text(base==="neto" ? `A financiar: ${ars(m)}` : `En mano: ${ars(m-gastos)}`, tx, ty); ty += 4.6;
+    } else if (porFila){
+      F("bold",8.5,green); doc.text(`Financiación sobre ${ars(netoDe(it))}`, tx, ty); ty += 4.6;
+    }
+    // etiquetas
+    const tags = [];
+    if (best) tags.push("CUOTA MÁS BAJA");
+    if (it.tna===0) tags.push("TASA 0%");
+    if (g.uva) tags.push("AJUSTA POR UVA");
+    let gx = W-M-4;
+    F("bold",6.5,white);
+    tags.slice(0,2).forEach(t=>{
+      const w = doc.getTextWidth(t)+5;
+      doc.setFillColor(...(t==="CUOTA MÁS BAJA"?amber:t==="TASA 0%"?green:grey));
+      doc.roundedRect(gx-w, y+3.5, w, 5, 1.2, 1.2, "F");
+      doc.text(t, gx-w+2.5, y+7.1);
+      gx -= w+2;
+    });
+    // cuota
+    F("bold",cup?19:17,dark); doc.text(ars(cuotas[i]), W-M-5, y+hc-8, {align:"right"});
+    F("normal",7.5,grey); doc.text(g.uva ? "cuota inicial por mes" : "por mes, sin seguro", W-M-5, y+hc-3.8, {align:"right"});
+    y += hc + 3.5;
   });
 
-  // Condiciones
-  y += 4;
+  /* ---------- Llamado a la acción ---------- */
+  const ctaH = 52;
+  if (y + ctaH > 272){ doc.addPage(); header(); y = 44; }
+  const cy0 = Math.max(y+4, 272-ctaH-4);
+  doc.setFillColor(...dark); doc.roundedRect(M, cy0, W-2*M, ctaH, 3, 3, "F");
+  doc.setFillColor(...amber); doc.rect(M, cy0+8, 2.2, 14, "F");
+  F("bold",16,white); doc.text(`¿Avanzamos con tu ${nombreVeh}?`, M+8, cy0+13);
+  F("normal",9.5,[200,204,212]);
+  doc.text(doc.splitTextToSize("Escribime y te acompaño en toda la gestión del crédito, de la carga de datos a la entrega.", 110), M+8, cy0+20);
+  // pasos
+  const pasos = ["Elegís tu opción","Me escribís","Gestionamos el crédito"];
+  let px = M+8; const py = cy0+33;
+  pasos.forEach((p,k)=>{
+    doc.setFillColor(...amber); doc.circle(px+2.6, py-1.3, 2.6, "F");
+    F("bold",8,dark); doc.text(String(k+1), px+2.6, py+0.1, {align:"center"});
+    F("normal",8.5,white); doc.text(p, px+7, py);
+    px += 7 + doc.getTextWidth(p) + 6;
+  });
+  // firma y teléfono
+  F("bold",11,white); doc.text(miNombre||ASESOR, M+8, cy0+44);
+  F("normal",8.5,[200,204,212]); doc.text(firmaLinea(), M+8, cy0+48.5);
+  if (miTel){
+    F("bold",13,amber); doc.text(`WhatsApp ${miTel}`, W-M-46, cy0+44, {align:"right"});
+  }
+  // QR a WhatsApp
+  const tel = (miTel||"").replace(/\D/g,"").replace(/^0+/,"");
+  if (tel && window.qrcode){
+    const num = tel.startsWith("54") ? tel : "549"+tel;
+    const pn = (miNombre||ASESOR).split(" ")[0];
+    const msg = `Hola${pn?" "+pn:""}, quiero avanzar con la cotización del ${vehiculoTxt()}.`;
+    const qr = window.qrcode(0, "M"); qr.addData(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`); qr.make();
+    const cnt = qr.getModuleCount(), size = 32, cell = size/cnt, qx = W-M-6-size, qy = cy0+6;
+    doc.setFillColor(...white); doc.roundedRect(qx-2, qy-2, size+4, size+4, 1.5, 1.5, "F");
+    doc.setFillColor(...dark);
+    for (let r=0;r<cnt;r++) for (let c=0;c<cnt;c++) if (qr.isDark(r,c)) doc.rect(qx+c*cell, qy+r*cell, cell+0.02, cell+0.02, "F");
+    F("normal",7,[200,204,212]); doc.text("Escaneá y escribime", qx+size/2, qy+size+6, {align:"center"});
+  }
+
+  /* ---------- Letra chica ---------- */
   const notas = [];
   if (s.some(x=>x.g.uva)) notas.push("Créditos UVA: el valor de la cuota se actualiza por UVA. Solo para personas físicas.");
   if (s.some(x=>x.g.cupos)) notas.push("Planes con cupos limitados, sujetos a disponibilidad.");
-  if (verQ) notas.push("Monto en mano: monto a financiar menos gastos de otorgamiento.");
+  if (verQ && base==="bruto") notas.push("Monto en mano: monto a financiar menos gastos de otorgamiento.");
+  if (verQ && base==="neto") notas.push("A financiar: monto del crédito necesario para recibir el monto en mano indicado, incluidos los gastos de otorgamiento.");
   notas.push(`Condiciones vigentes ${VIGENCIA}, sujetas a aprobación crediticia. Cotización sin valor contractual.`);
-  doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(...grey);
-  notas.forEach(n=>{ const l=doc.splitTextToSize("• "+n, W-2*M); if(y+l.length*4>262){doc.addPage();y=20;} doc.text(l, M, y); y += l.length*4.2; });
-
-  // Firma
-  const fy = 270;
-  doc.setDrawColor(...amber); doc.setLineWidth(0.8); doc.line(M, fy-6, M+40, fy-6);
-  doc.setTextColor(...dark); doc.setFont("helvetica","bold"); doc.setFontSize(12);
-  doc.text(miNombre||ASESOR, M, fy);
-  doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.setTextColor(...grey);
-  doc.text(FIRMA, M, fy+5);
-  if (miTel) doc.text(`Tel / WhatsApp: ${miTel}`, M, fy+10);
+  F("normal",7.5,grey);
+  let ny = 278;
+  notas.forEach(t=>{ const l = doc.splitTextToSize(t, W-2*M); doc.text(l, M, ny); ny += l.length*3.4; });
   return doc;
 }
 
@@ -549,26 +752,24 @@ function nombrePDF(){
   const f = new Date().toISOString().slice(0,10);
   return `Cotizacion ${vehiculoTxt().replace(/[^\wáéíóúñÁÉÍÓÚÑ ]/g,"")} ${f}.pdf`;
 }
-function aviso(b, txt, base){ b.textContent = txt; setTimeout(()=>b.textContent=base, 2500); }
+function aviso(b, txt, base0){ b.textContent = txt; setTimeout(()=>b.textContent=base0, 2500); }
 $("pdf").onclick = ()=>{
   const b=$("pdf");
   if (!seleccion().length) return;
-  if (!window.jspdf) return aviso(b, "Sin conexión", "PDF");
-  try{ armarPDF().save(nombrePDF()); aviso(b, "Listo", "PDF"); }
-  catch(e){ aviso(b, "Error", "PDF"); }
+  if (!window.jspdf) return aviso(b, "Recargá la página", "PDF");
+  try{ armarPDF().save(nombrePDF()); aviso(b, "Listo", "PDF"); }catch(e){ aviso(b, "Error", "PDF"); }
 };
 $("print").onclick = ()=>{
   const b=$("print");
   if (!seleccion().length) return;
-  if (!window.jspdf) return aviso(b, "Sin conexión", "Imprimir");
+  if (!window.jspdf) return aviso(b, "Recargá la página", "Imprimir");
   try{
     const doc = armarPDF(); doc.autoPrint();
-    const url = doc.output("bloburl");
-    const w = window.open(url, "_blank");
+    const w = window.open(doc.output("bloburl"), "_blank");
     if (!w) doc.save(nombrePDF());
   }catch(e){ aviso(b, "Error", "Imprimir"); }
 };
-drawModels(); setKm0(false); setModo(modo);
+drawModels(); setKm0(false); setBase(base); setModo(modo);
 if ("serviceWorker" in navigator) window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 
