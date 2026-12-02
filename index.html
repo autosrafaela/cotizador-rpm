@@ -235,7 +235,7 @@ textarea{position:absolute;left:-9999px}
 <script src="qrcode.min.js"></script>
 <script>
 /* ============ TABLAS DEL MES — actualizar acá ============ */
-const VIGENCIA = "Noviembre 2026";
+const VIGENCIA = "Diciembre 2026";
 const ASESOR = "";
 const CONC = "";                                // concesionaria por defecto
 const CONC_SUB = ""; // línea debajo del nombre en el PDF
@@ -245,12 +245,12 @@ const MI_TEL = "";   // tu celular para la firma
 const MODELOS = {
  "Tracker":[
   {plan:"Plan Tracker",items:[[12,0,83333.30,16,27e6],[18,9.9,61657,15,18e6],[18,15.9,65451,15,26.5e6],[24,20.9,54804,15,20e6],[30,24.9,49234,15,22e6],[36,22.9,42447,15,32e6],[48,25.9,37932,17,34e6]]},
-  {plan:"Exclusivo Tracker LT, LTZ y Premier",cupos:true,items:[[18,0,55556,16,26e6],[24,0,41667,16,19e6]]},
-  {plan:"Exclusivo Tracker RS",cupos:true,items:[[18,0,55556,16,28e6],[24,0,41667,16,22e6]]},
+  {plan:"Exclusivo Tracker LT, LTZ y Premier",cupos:true,items:[[18,0,55556,16,26e6],[24,0,41667,16,19e6],[36,0,27778,17,15e6]]},
+  {plan:"Exclusivo Tracker RS",cupos:true,items:[[18,0,55556,16,28e6],[24,0,41667,16,22e6],[36,0,27778,17,15e6]]},
   {plan:"Diferido Tracker",items:[[12,0,83333.30,16,27e6]]}],
  "Onix":[
   {plan:"Promocional Onix",items:[[12,0,83333.30,16,25e6],[18,9.9,61657,15,18e6],[18,15.9,65451,15,26.5e6],[24,20.9,54804,15,20e6],[30,24.9,49234,15,22e6],[36,24.9,43825,15,24e6],[48,26.9,38660,17,25.5e6]]},
-  {plan:"Exclusivo Onix",cupos:true,items:[[18,0,55556,16,22e6],[24,0,41667,16,20e6]]},
+  {plan:"Exclusivo Onix",cupos:true,items:[[18,0,55556,16,22e6],[24,0,41667,16,20e6],[36,0,27778,17,14e6]]},
   {plan:"Diferido Onix",items:[[12,0,83333.30,16,25e6]]}],
  "Spin":[
   {plan:"Promocional Spin",items:[[12,0,83333,16,24e6],[18,9.9,61657,15,18e6],[18,15.9,65451,15,26.5e6],[24,20.9,54804,15,20e6],[30,24.9,49234,15,25e6]]},
@@ -283,18 +283,28 @@ const MODELOS = {
   {plan:"Plan Captiva PHEV",items:[[12,0,83333,15,30e6],[18,0,55556,16,20e6],[24,19.9,54149,15,30e6],[30,24.9,49230,15,36.5e6]]},
   {plan:"Diferido Captiva",items:[[12,0,83333,15,30e6]]}],
  "Sonic":[
-  {plan:"Exclusivo Sonic",items:[[12,0,83333.30,16,28e6],[18,0,55556,16,25e6],[24,0,41667,16,22e6]]}]
+  {plan:"Exclusivo Sonic",items:[[12,0,83333.30,16,28e6],[18,0,55556,16,25e6],[24,0,41667,16,22e6],[36,0,27778,17,15e6]]},
+  {plan:"Diferido Sonic",items:[[12,0,83333.30,15,15e6],[18,0,55556,15,16e6]]}]
 };
 
 /* Nuevos y usados (cualquier marca). Cada plazo: [cuotas, TNA %, cuota por $1.000.000 (sin seguro), gastos otorgamiento %]
    El máximo es un % del valor del vehículo según su antigüedad (función tope). */
 const TOPE_GENERAL = (km0, edad) => km0 ? 90 : edad<=3 ? 80 : edad<=5 ? 70 : edad<=8 ? 60 : edad<=10 ? 50 : edad<=13 ? 40 : 0;
 const TOPE_TXT = "0 km 90% · 0–3 años 80% · 4–5 años 70% · 6–8 años 60% · 9–10 años 50% · 11–13 años 40%";
+/* tope: % del valor según antigüedad (0 = no financia; -1 = sin % informado). anios: años de modelo admitidos (el 0 km cuenta como año actual). */
 const NUEVOS_USADOS = [
   {plan:'Plan "Tasa Baja"', topeTxt:TOPE_TXT, tope:TOPE_GENERAL,
    items:[[12,29.9,102397,13],[18,35.9,78602,13],[24,38.9,67023,13],[30,40.9,60492,13],[36,41.9,56119,13]]},
-  {plan:"Plan Promocional 50%", topeTxt:TOPE_TXT, tope:TOPE_GENERAL,
+  {plan:"Plan Promocional 47%", anios:[2022,2099], topeTxt:"0 km y usados 2022 a 2026 · "+TOPE_TXT, tope:TOPE_GENERAL,
+   items:[[12,47,113819,3],[18,47,86290,3],[24,47,72783,3],[36,47,60000,3],[48,47,54218,3],[60,47,51173,3]]},
+  {plan:"Plan Promocional 50%", solo:"usado", anios:[2013,2021], topeTxt:"usados 2013 a 2021 · "+TOPE_TXT, tope:TOPE_GENERAL,
    items:[[12,50,115861,3],[18,50,88329,3],[24,50,74955,3],[36,50,62322,3],[48,50,56678,3],[60,50,53753,3]]},
+  {plan:"Plan Usados con quebranto", solo:"usado", topeTxt:"usados hasta 13 años",
+   tope:(km0,edad)=> edad<=13 ? -1 : 0,
+   items:[[12,0,83333,27],[18,13.9,64178,27],[24,21.9,55461,27]]},
+  {plan:"UVA tasa baja nuevos y usados", uva:true, topeTxt:"0–8 años 70% · 9–10 años 60% · 11–13 años 50%",
+   tope:(km0,edad)=> edad<=8 ? 70 : edad<=10 ? 60 : edad<=13 ? 50 : 0,
+   items:[[12,0,83333,14],[18,6.9,59788,14],[24,10.9,48374,14]]},
   {plan:"UVA tasa 21,9% 0 km", uva:true, solo:"0km", topeTxt:"hasta 70% del valor", tope:()=>70,
    items:[[12,21.9,97182,3],[18,21.9,69315,3],[24,21.9,55461,3],[36,21.9,41764,3]]},
   {plan:"UVA tasa 21,9% usados", uva:true, solo:"usado", topeTxt:"0–8 años 70% · 9–10 años 60% · 11–13 años 50% · en 36 cuotas hasta 60%",
@@ -374,12 +384,13 @@ function armarGrupos(){
       items:g.items.map(([n,tna,c1m,gas,max])=>({n,tna,c1m,gas,max,maxTxt:`máximo de ${ars(max)}`}))}));
   }
   const e = km0 ? 0 : edad(), valor = num($("valor"));
-  return NUEVOS_USADOS.filter(g=>!g.solo || g.solo===(km0?"0km":"usado")).map(g=>({
+  const anio = km0 ? ANIO_ACTUAL : (e===null ? null : ANIO_ACTUAL - e);
+  return NUEVOS_USADOS.filter(g=>(!g.solo || g.solo===(km0?"0km":"usado")) && (!g.anios || anio===null || (anio>=g.anios[0] && anio<=g.anios[1]))).map(g=>({
     plan:g.plan, uva:g.uva, note:"Tope: "+g.topeTxt,
     items:g.items.map(([n,tna,c1m,gas])=>{
       const tp = (e===null) ? null : g.tope(km0, e, n);
-      const max = (tp && valor) ? valor*tp/100 : null;
-      const maxTxt = tp===null ? "" : max ? `máximo de ${tp}% = ${ars(max)}` : `máximo de ${tp}% del valor`;
+      const max = (tp>0 && valor) ? valor*tp/100 : null;
+      const maxTxt = (tp===null || tp<0) ? "" : max ? `máximo de ${tp}% = ${ars(max)}` : `máximo de ${tp}% del valor`;
       return {n,tna,c1m,gas,max,tp,maxTxt};
     })
   }));
